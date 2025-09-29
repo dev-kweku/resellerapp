@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  clerkId      String?  @unique
+  username     String   @unique
+  passwordHash String?
+  email        String?
+  role         Role
+  vendorId     String?
+  vendor       Vendor?  @relation(fields: [vendorId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Vendor {
+  id           String        @id @default(cuid())
+  name         String
+  phone        String
+  email        String?
+  isMain       Boolean       @default(false)
+  parentId     String?
+  isActive     Boolean       @default(true)
+  clerkUserId  String        @unique
+  wallet       Wallet?
+  transactions Transaction[]
+  requests     Request[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  User         User[]
+
+  @@map("vendor")
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  vendorId  String   @unique
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  balance   Decimal  @default(0)
+  ledger    Ledger[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("wallets")
+}
+
+model Ledger {
+  id        String   @id @default(uuid())
+  walletId  String
+  amount    Decimal
+  type      String
+  reference String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  wallet    Wallet   @relation(fields: [walletId], references: [id])
+}
+
+model Transaction {
+  id           String    @id @default(cuid())
+  trxnRef      String    @unique
+  vendorId     String
+  vendor       Vendor    @relation(fields: [vendorId], references: [id])
+  recipient    String
+  amount       Float
+  type         String
+  product      String?
+  status       String
+  statusCode   String
+  tppTrxn      String?
+  message      String?
+  pending      Boolean   @default(false)
+  retryCount   Int       @default(0)
+  lastPolledAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("transactions")
+}
+
+model Request {
+  id        String   @id @default(cuid())
+  vendorId  String
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  type      String
+  amount    Float
+  status    String
+  reference String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("requests")
+}
+
+model DataBundle {
+  id          String   @id @default(cuid())
+  network     String
+  name        String
+  code        String   @unique
+  price       Float
+  validity    String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("data_bundles")
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+}
